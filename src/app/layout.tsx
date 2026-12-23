@@ -95,8 +95,9 @@ export default function RootLayout({
         sameAs: [YOU_MINOX_URL, "https://charlielingan.com/"],
         founder: {
           "@type": "Person",
-          name: "Charlie Lingán",
-          url: `${SITE_URL}/hola-hablamos/`,
+          name: "Carlos Eden Lingan Borja",
+          alternateName: "Charlie Lingan",
+          url: `${SITE_URL}/carlos-eden-lingan-borja/`,
         },
         sponsor: {
           "@type": "Organization",

@@ -170,6 +170,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/carlos-eden-lingan-borja/"
+                  className="hover:text-white transition-colors"
+                >
+                  Titularidad y Propiedad
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/politica-de-privacidad/"
                   className="hover:text-white transition-colors"
                 >
@@ -196,35 +204,33 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>
-            © {SITE_NAME} — Página creada e impulsada por{" "}
-            <a
-              href={YOU_MINOX_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-emerald-400 font-bold hover:underline"
-            >
-              You Minox (youminox.com)
-            </a>
-            . Todos los derechos reservados.
-          </p>
-          <div className="flex items-center gap-4">
+        <div className="mt-12 border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="space-y-1 text-center sm:text-left">
+            <p className="text-slate-300">
+              Esta web es Propiedad de{" "}
+              <Link
+                href="/carlos-eden-lingan-borja/"
+                className="font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+              >
+                CARLOS EDEN LINGAN BORJA
+              </Link>
+              .
+            </p>
+            <p className="text-slate-500">
+              © {SITE_NAME} — Todos los derechos reservados.
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-slate-500">
             <Link href="/sitemap.xml" className="hover:text-slate-300">
               Mapa del Sitio (XML)
             </Link>
             <span>·</span>
-            <a
-              href={YOU_MINOX_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-300"
-            >
-              YouMinox.com
-            </a>
+            <Link href="/carlos-eden-lingan-borja/" className="hover:text-slate-300">
+              Titularidad
+            </Link>
             <span>·</span>
-            <Link href="/hola-hablamos/" className="hover:text-slate-300">
-              Charlie Lingán
+            <Link href="/aviso-legal/" className="hover:text-slate-300">
+              Aviso Legal
             </Link>
           </div>
         </div>
