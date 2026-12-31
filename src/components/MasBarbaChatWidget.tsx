@@ -8,6 +8,10 @@ import {
   type FormEvent,
 } from "react";
 import { CHAT_ENDPOINT, OPEN_CHAT_EVENT } from "@/lib/chat-constants";
+import {
+  detectUserAmazonRegion,
+  type AmazonStoreRegion,
+} from "@/lib/amazon";
 
 const STORAGE_VISITOR_KEY = "mb_chat_visitor_v1";
 const STORAGE_SESSION_KEY = "mb_chat_session_v1";
@@ -24,13 +28,136 @@ export interface ChatArticleCard {
   excerpt: string;
 }
 
+export interface ChatProductCard {
+  id?: string;
+  asin?: string | null;
+  badge?: string | null;
+  title: string;
+  subtitle?: string | null;
+  url: string;
+  image?: string | null;
+  price_display?: string | null;
+  list_price_display?: string | null;
+  savings_percentage?: number | null;
+  in_stock?: boolean;
+  is_out_of_stock?: boolean;
+  live?: boolean;
+  region?: AmazonStoreRegion;
+  cta_label?: string | null;
+  fetched_at?: string | null;
+}
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   recommendedArticles?: ChatArticleCard[];
+  recommendedProducts?: ChatProductCard[];
   suggestedOptions?: string[];
   createdAt: string;
+}
+
+function ChatProductCardView({
+  prod,
+  onTrackClick,
+}: {
+  prod: ChatProductCard;
+  onTrackClick: (
+    url: string,
+    meta: { slug?: string; title?: string; category?: string }
+  ) => void;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const isLiveES =
+    prod.region === "ES" && prod.live === true && Boolean(prod.price_display);
+  const showListPrice =
+    isLiveES &&
+    Boolean(prod.list_price_display) &&
+    prod.list_price_display !== prod.price_display;
+  const showDiscount =
+    isLiveES &&
+    typeof prod.savings_percentage === "number" &&
+    prod.savings_percentage > 0;
+  const storeLabel = prod.region === "ES" ? "Amazon.es" : "Amazon.com";
+
+  return (
+    <div className="rounded-2xl bg-gradient-to-br from-[#fffdf7] to-[#f0fdf4] border border-amber-300/90 p-3 shadow-sm hover:border-amber-400 transition-all">
+      <div className="flex items-start gap-2.5">
+        {prod.image && !imgFailed ? (
+          <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 p-1 shrink-0 flex items-center justify-center overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={prod.image}
+              alt={prod.title}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-contain"
+            />
+          </div>
+        ) : (
+          <div className="w-12 h-12 rounded-xl bg-amber-100 border border-amber-300/70 shrink-0 grid place-items-center text-lg">
+            <span aria-hidden="true">🛒</span>
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          {prod.badge && (
+            <span className="inline-block rounded-full bg-amber-100 border border-amber-300/70 px-2 py-0.5 text-[10px] font-extrabold text-amber-950 truncate max-w-full">
+              {prod.badge}
+            </span>
+          )}
+          <h4 className="mt-1 font-extrabold text-xs text-slate-900 line-clamp-2 leading-snug">
+            {prod.title}
+          </h4>
+
+          {isLiveES && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-extrabold text-slate-950">
+                {prod.price_display}
+              </span>
+              {showListPrice && (
+                <span className="text-[11px] text-slate-500 line-through">
+                  {prod.list_price_display}
+                </span>
+              )}
+              {showDiscount && (
+                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  -{prod.savings_percentage}%
+                </span>
+              )}
+              {prod.is_out_of_stock ? (
+                <span className="rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 text-[10px] font-bold">
+                  ⚠️ Sin stock
+                </span>
+              ) : prod.in_stock ? (
+                <span className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold">
+                  ✓ En stock
+                </span>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <a
+        href={prod.url}
+        target="_blank"
+        rel="nofollow sponsored noopener noreferrer"
+        onClick={() =>
+          onTrackClick(prod.url, {
+            slug: prod.asin || prod.id || "amazon-product",
+            title: prod.title,
+            category: "amazon_product",
+          })
+        }
+        className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs py-2 px-3 transition-colors shadow-2xs"
+      >
+        <span>{prod.cta_label || `Ver en ${storeLabel}`}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  );
 }
 
 const INITIAL_QUICK_OPTIONS = [
@@ -50,6 +177,7 @@ export default function MasBarbaChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
   const [showTeaser, setShowTeaser] = useState(true);
+  const [region, setRegion] = useState<AmazonStoreRegion>("US");
   const [visitorId, setVisitorId] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [welcomeMessage, setWelcomeMessage] = useState(DEFAULT_WELCOME);
@@ -62,6 +190,8 @@ export default function MasBarbaChatWidget() {
   const pendingPromptRef = useRef<string | null>(null);
 
   useEffect(() => {
+    setRegion(detectUserAmazonRegion());
+
     try {
       let vid = localStorage.getItem(STORAGE_VISITOR_KEY);
       if (!vid) {
@@ -180,6 +310,8 @@ export default function MasBarbaChatWidget() {
           content: m.content,
         }));
 
+        const activeRegion = region || detectUserAmazonRegion();
+
         const res = await fetch(CHAT_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -188,6 +320,7 @@ export default function MasBarbaChatWidget() {
             session_id: sessionId,
             visitor_id: visitorId,
             message: trimmed,
+            region: activeRegion,
             history: historyPayload.slice(0, -1),
             page_url:
               typeof window !== "undefined"
@@ -213,6 +346,9 @@ export default function MasBarbaChatWidget() {
           recommendedArticles: Array.isArray(data.recommended_articles)
             ? data.recommended_articles
             : [],
+          recommendedProducts: Array.isArray(data.recommended_products)
+            ? data.recommended_products
+            : [],
           suggestedOptions: Array.isArray(data.suggested_options)
             ? data.suggested_options
             : [],
@@ -234,7 +370,7 @@ export default function MasBarbaChatWidget() {
         setIsLoading(false);
       }
     },
-    [isLoading, messages, persistMessages, sessionId, visitorId]
+    [isLoading, messages, persistMessages, region, sessionId, visitorId]
   );
 
   // Listen for custom open chat events triggered from page buttons
@@ -309,12 +445,19 @@ export default function MasBarbaChatWidget() {
             if (linkMatch) {
               const [, label, url] = linkMatch;
               const isExternal = !url.includes("masbarba.net");
+              const isAmazon = /amazon\.[a-z.]+|amzn\.to/i.test(url);
               return (
                 <a
                   key={i}
                   href={isExternal ? url : toLocalOrFullHref(url)}
                   target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  rel={
+                    isAmazon
+                      ? "nofollow sponsored noopener noreferrer"
+                      : isExternal
+                        ? "noopener noreferrer"
+                        : undefined
+                  }
                   onClick={() => trackArticleClick(url, { title: label })}
                   className="inline-flex items-center gap-1 font-bold text-[#0f766e] underline decoration-[#10b981] decoration-2 underline-offset-2 hover:text-[#042f2e] transition-colors"
                 >
@@ -466,6 +609,23 @@ export default function MasBarbaChatWidget() {
                       <div className="rounded-2xl rounded-tl-sm bg-white border border-emerald-200/80 p-3.5 text-[13.5px] text-slate-800 shadow-sm">
                         {renderFormattedContent(msg.content)}
                       </div>
+
+                      {/* Recommended Amazon Product Cards */}
+                      {msg.recommendedProducts &&
+                        msg.recommendedProducts.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 pl-1">
+                              🛒 Productos recomendados en Amazon
+                            </p>
+                            {msg.recommendedProducts.map((prod, pIdx) => (
+                              <ChatProductCardView
+                                key={prod.asin || prod.id || `prod-${pIdx}`}
+                                prod={prod}
+                                onTrackClick={trackArticleClick}
+                              />
+                            ))}
+                          </div>
+                        )}
 
                       {/* Recommended Article Cards */}
                       {msg.recommendedArticles &&
