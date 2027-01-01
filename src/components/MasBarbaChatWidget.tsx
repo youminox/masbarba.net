@@ -177,7 +177,7 @@ export default function MasBarbaChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
   const [showTeaser, setShowTeaser] = useState(true);
-  const [region, setRegion] = useState<AmazonStoreRegion>("US");
+  const [region, setRegion] = useState<AmazonStoreRegion>("ES");
   const [visitorId, setVisitorId] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [welcomeMessage, setWelcomeMessage] = useState(DEFAULT_WELCOME);

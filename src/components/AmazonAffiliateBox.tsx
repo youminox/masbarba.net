@@ -190,7 +190,7 @@ export default function AmazonAffiliateBox({
   sectionSubtitle,
   products,
 }: AmazonAffiliateBoxProps) {
-  const [region, setRegion] = useState<AmazonStoreRegion>("US");
+  const [region, setRegion] = useState<AmazonStoreRegion>("ES");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [bundle, setBundle] = useState<AmazonBundleResponse | null>(null);
   const [variationsByAsin, setVariationsByAsin] = useState<
